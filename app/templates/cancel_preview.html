@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Cancel Booking #{{ booking.booking_id }} - VoyageGuard{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card p-4">
+      <h4>Cancellation &amp; Refund Preview</h4>
+      <p class="text-muted">Booking #{{ booking.booking_id }}: <strong>{{ booking.title }}</strong></p>
+      <div id="cancelAlert"></div>
+      <table class="table">
+        <tr><th>Original Paid</th><td>${{ "%.2f"|format(preview.original_amount) }}</td></tr>
+        <tr><th>Cancellation Deadline</th><td>{{ preview.cancellation_deadline.strftime('%Y-%m-%d %H:%M') }}</td></tr>
+        <tr><th>Refund Percentage</th><td>{{ preview.refund_pct }}%</td></tr>
+        <tr><th>Estimated Refund</th><td class="fs-4 fw-bold text-success">${{ "%.2f"|format(preview.refund_amount) }}</td></tr>
+        <tr><th>Policy Rule</th><td>{{ preview.policy_explanation }}</td></tr>
+      </table>
+      <div class="d-flex gap-2">
+        <button id="confirmCancelBtn" class="btn btn-danger">Confirm Cancellation</button>
+        <a href="/bookings" class="btn btn-outline-secondary">Back</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('confirmCancelBtn').addEventListener('click', async () => {
+  try {
+    const res = await apiFetch('/api/bookings/{{ booking.booking_id }}/cancel', { method: 'POST' });
+    showAlert('cancelAlert', `Booking cancelled. Refund issued: $${res.refund_amount.toFixed(2)}`, 'success');
+    setTimeout(() => window.location.href = '/bookings', 1200);
+  } catch (err) {
+    showAlert('cancelAlert', err.message, 'danger');
+  }
+});
+</script>
+{% endblock %}

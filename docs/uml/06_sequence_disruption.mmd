@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant API as Flight API / Feed
+    participant DM as DisruptionMonitor
+    participant IS as ItineraryValidator
+    participant NS as NotificationService
+    participant TR as Traveller
+    participant RS as RebookingService
+    participant PA as ProviderAdapter
+
+    API->>DM: 1. Flight delay event (180 mins)
+    DM->>DM: 2. Analyze impact & mark bookings DISRUPTED
+    DM->>IS: 3. Update(disruption, affected_ids)
+    IS-->>DM: Itinerary marked inconsistent
+    DM->>NS: 4. Update(disruption, affected_ids)
+    NS->>TR: 5. Emit IN_APP, EMAIL, SMS alerts
+    TR->>RS: 6. Request alternatives (strategy=CHEAPEST)
+    RS->>PA: 7. search_alternatives(...)
+    PA-->>RS: Return alternative options
+    RS-->>TR: 8. Return ranked options (OPTIONS_OFFERED)
+    TR->>RS: 9. Accept selected option
+    RS->>PA: 10. book(selected_option)
+    PA-->>RS: Confirmed ref + snapshot
+    RS->>IS: 11. Revalidate trip itinerary
+    RS-->>TR: 12. Rebooking CONFIRMED, old booking REBOOKED

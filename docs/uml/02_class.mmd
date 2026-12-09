@@ -1,0 +1,163 @@
+classDiagram
+    class Traveller {
+        +int traveller_id
+        +string email
+        +string full_name
+        +string role
+        +float budget_min
+        +float budget_max
+        +string travel_style
+    }
+
+    class Destination {
+        +int destination_id
+        +string name
+        +string city
+        +string country
+        +string best_season
+        +float avg_daily_budget
+    }
+
+    class Attraction {
+        +int attraction_id
+        +string name
+        +string category
+        +float estimated_cost
+    }
+
+    class Trip {
+        +int trip_id
+        +string title
+        +date start_date
+        +date end_date
+        +float budget
+        +string status
+        +travel_duration() int
+        +transition_to(target) string
+    }
+
+    class Itinerary {
+        +int itinerary_id
+        +float completeness_pct
+        +bool is_consistent
+    }
+
+    class ItineraryItem {
+        +int item_id
+        +string item_type
+        +string title
+        +string location
+        +datetime start_time
+        +datetime end_time
+        +int day_number
+    }
+
+    class Booking {
+        <<abstract>>
+        +int booking_id
+        +string booking_type
+        +string booking_status
+        +float amount
+        +datetime cancellation_deadline
+        +transition_to(target, reason)
+        +validate_details() list
+        +compute_refund(at_time) tuple
+    }
+
+    class FlightBooking {
+        +string flight_number
+        +string origin_airport
+        +string destination_airport
+        +validate_details() list
+    }
+
+    class HotelBooking {
+        +string hotel_name
+        +date check_in_date
+        +date check_out_date
+        +validate_details() list
+    }
+
+    class ActivityBooking {
+        +string activity_name
+        +string venue
+        +int participants
+        +validate_details() list
+    }
+
+    class CancellationPolicy {
+        +int full_refund_hours_before
+        +float partial_refund_pct
+        +calculate_refund(amt, deadline, at_time) tuple
+    }
+
+    class Payment {
+        +int payment_id
+        +float amount
+        +float refund_amount
+        +string payment_status
+    }
+
+    class Disruption {
+        +int disruption_id
+        +string disruption_type
+        +int delay_minutes
+        +bool is_resolved
+    }
+
+    class Notification {
+        +int notification_id
+        +string channel
+        +string delivery_status
+        +datetime sent_at
+        +datetime delivered_at
+    }
+
+    class RebookingRequest {
+        +int rebooking_id
+        +string strategy_used
+        +string rebooking_status
+        +transition_to(target) string
+    }
+
+    class Expense {
+        +int expense_id
+        +string category
+        +float planned_amount
+        +float actual_amount
+    }
+
+    class ProviderAdapter {
+        <<interface>>
+        +search_alternatives()
+        +book(payload)
+        +cancel(ref)
+        +get_status(ref)
+    }
+
+    class RebookingStrategy {
+        <<interface>>
+        +rank(options) list
+    }
+
+    Traveller "1" --> "*" Trip
+    Destination "1" --> "*" Attraction
+    Trip "*" --> "1" Destination
+    Trip "1" *-- "1" Itinerary
+    Itinerary "1" *-- "*" ItineraryItem
+    Trip "1" --> "*" Booking
+    Trip "1" --> "*" Expense
+    Trip "1" --> "*" Disruption
+    Booking <|-- FlightBooking
+    Booking <|-- HotelBooking
+    Booking <|-- ActivityBooking
+    Booking "*" --> "1" CancellationPolicy
+    Booking "1" --> "*" Payment
+    Disruption "1" --> "*" Notification
+    Disruption "1" --> "*" RebookingRequest
+    ProviderAdapter <|.. MockAirlineAdapter
+    ProviderAdapter <|.. MockHotelAdapter
+    ProviderAdapter <|.. MockActivityAdapter
+    RebookingStrategy <|.. CheapestStrategy
+    RebookingStrategy <|.. FastestStrategy
+    RebookingStrategy <|.. ClosestToOriginalTimeStrategy

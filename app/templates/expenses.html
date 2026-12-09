@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Expenses &amp; Budget Variance - VoyageGuard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h2>Trip Expense Report</h2>
+  <div class="d-flex gap-2">
+    <select id="tripSelector" class="form-select" onchange="window.location.href='/expenses?trip_id=' + this.value">
+      {% for t in trips %}
+      <option value="{{ t.trip_id }}" {% if t.trip_id == selected_trip_id %}selected{% endif %}>{{ t.title }}</option>
+      {% endfor %}
+    </select>
+    {% if selected_trip_id %}
+    <a href="/api/expenses/trip/{{ selected_trip_id }}/csv" class="btn btn-outline-success">Export CSV</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if report %}
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Trip Budget</div><div class="fs-4 fw-bold">${{ "%.2f"|format(report.trip_budget) }}</div></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Total Planned</div><div class="fs-4 fw-bold text-primary">${{ "%.2f"|format(report.total_planned) }}</div></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Total Actual</div><div class="fs-4 fw-bold text-dark">${{ "%.2f"|format(report.total_actual) }}</div></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Budget Variance (Planned - Actual)</div><div class="fs-4 fw-bold {% if report.budget_variance >= 0 %}text-success{% else %}text-danger{% endif %}">${{ "%.2f"|format(report.budget_variance) }}</div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-5">
+    <div class="card p-3 mb-3">
+      <h5>Add Expense</h5>
+      <div id="expAlert"></div>
+      <form id="expForm">
+        <div class="mb-2">
+          <label class="form-label">Category</label>
+          <select id="category" class="form-select">
+            <option value="FLIGHT">FLIGHT</option>
+            <option value="HOTEL">HOTEL</option>
+            <option value="FOOD">FOOD</option>
+            <option value="ACTIVITY">ACTIVITY</option>
+            <option value="TRANSFER">TRANSFER</option>
+            <option value="OTHER">OTHER</option>
+          </select>
+        </div>
+        <div class="mb-2"><label class="form-label">Description</label><input id="description" class="form-control" required></div>
+        <div class="row g-2 mb-2">
+          <div class="col"><label class="form-label">Planned ($)</label><input type="number" step="0.01" id="planned_amount" class="form-control" required></div>
+          <div class="col"><label class="form-label">Actual ($)</label><input type="number" step="0.01" id="actual_amount" class="form-control" required></div>
+        </div>
+        <div class="mb-3"><label class="form-label">Date</label><input type="date" id="expense_date" class="form-control" required></div>
+        <button type="submit" class="btn btn-primary w-100">Record Expense</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="card p-3 mb-3">
+      <h5>Planned vs Actual by Category</h5>
+      <canvas id="expenseChart" height="160"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="card p-3 mt-3">
+  <h5>Expense Entries</h5>
+  <table class="table table-sm">
+    <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Planned</th><th>Actual</th><th>Variance</th></tr></thead>
+    <tbody>
+      {% for e in report.expenses %}
+      <tr>
+        <td>{{ e.expense_date }}</td>
+        <td><span class="badge bg-light text-dark border">{{ e.category }}</span></td>
+        <td>{{ e.description }}</td>
+        <td>${{ "%.2f"|format(e.planned_amount) }}</td>
+        <td>${{ "%.2f"|format(e.actual_amount) }}</td>
+        <td>${{ "%.2f"|format(e.planned_amount - e.actual_amount) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="alert alert-info">Create a trip first to track expenses.</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if report %}
+<script>
+const catData = {{ report.by_category | tojson }};
+const labels = Object.keys(catData);
+new Chart(document.getElementById('expenseChart'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [
+      { label: 'Planned ($)', data: labels.map(k => catData[k].planned), backgroundColor: 'rgba(13,110,253,0.7)' },
+      { label: 'Actual ($)', data: labels.map(k => catData[k].actual), backgroundColor: 'rgba(25,135,84,0.7)' }
+    ]
+  }
+});
+
+document.getElementById('expForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await apiFetch('/api/expenses', {
+      method: 'POST',
+      body: JSON.stringify({
+        trip_id: {{ selected_trip_id }},
+        category: document.getElementById('category').value,
+        description: document.getElementById('description').value,
+        planned_amount: parseFloat(document.getElementById('planned_amount').value),
+        actual_amount: parseFloat(document.getElementById('actual_amount').value),
+        expense_date: document.getElementById('expense_date').value,
+      })
+    });
+    window.location.reload();
+  } catch (err) {
+    showAlert('expAlert', err.message, 'danger');
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

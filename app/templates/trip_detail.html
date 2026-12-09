@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}{{ trip.title }} - VoyageGuard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+  <div>
+    <h2>{{ trip.title }} <span class="badge bg-secondary fs-6">{{ trip.status }}</span></h2>
+    <p class="text-muted mb-0">
+      {{ trip.destination.name }} &bull; {{ trip.start_date }} to {{ trip.end_date }} ({{ trip.travel_duration }} days) &bull; Budget: ${{ "%.2f"|format(trip.budget) }}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/expenses?trip_id={{ trip.trip_id }}" class="btn btn-outline-success btn-sm">Expenses</a>
+    <button class="btn btn-outline-danger btn-sm" onclick="cancelWholeTrip({{ trip.trip_id }})">Cancel Whole Trip</button>
+  </div>
+</div>
+
+<div id="validationBox" class="mb-3">
+  {% if validation.is_valid %}
+  <div class="alert alert-success">
+    <strong>Itinerary Validated:</strong> Zero conflicts &bull; Completeness: <strong>{{ validation.completeness_pct }}%</strong>
+    {% if validation.warnings %}<div class="small mt-1">Warnings: {{ validation.warnings | join('; ') }}</div>{% endif %}
+  </div>
+  {% else %}
+  <div class="alert alert-danger">
+    <strong>Consistency Conflicts Detected (Completeness: {{ validation.completeness_pct }}%):</strong>
+    <ul class="mb-0 mt-1">{% for c in validation.conflicts %}<li>{{ c }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card p-3 mb-3">
+      <h5>Add Itinerary Item</h5>
+      <div id="itemAlert"></div>
+      <form id="addItemForm">
+        <div class="mb-2">
+          <label class="form-label">Type</label>
+          <select id="item_type" class="form-select">
+            <option value="FLIGHT">Flight</option>
+            <option value="HOTEL">Hotel</option>
+            <option value="ACTIVITY" selected>Activity</option>
+            <option value="TRANSFER">Transfer</option>
+          </select>
+        </div>
+        <div class="mb-2"><label class="form-label">Title</label><input id="item_title" class="form-control" required placeholder="Louvre Museum Tour"></div>
+        <div class="mb-2"><label class="form-label">Location</label><input id="item_location" class="form-control" required placeholder="Paris City Center"></div>
+        <div class="mb-2"><label class="form-label">Start Time</label><input type="datetime-local" id="item_start" class="form-control" required></div>
+        <div class="mb-2"><label class="form-label">End Time</label><input type="datetime-local" id="item_end" class="form-control" required></div>
+        <div class="mb-3"><label class="form-label">Est. Cost ($)</label><input type="number" id="item_cost" class="form-control" value="50"></div>
+        <button type="submit" class="btn btn-primary w-100">Add &amp; Validate</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <div class="card p-3 mb-4">
+      <h5>Day-by-Day Itinerary</h5>
+      {% for day, items in items_by_day.items() %}
+      <div class="mb-3">
+        <h6 class="text-primary">Day {{ day }}</h6>
+        <div class="timeline-day">
+          {% for item in items %}
+          <div class="border rounded p-2 mb-2 bg-white d-flex justify-content-between align-items-center">
+            <div>
+              <span class="badge bg-light text-dark border me-1">{{ item.item_type }}</span>
+              <strong>{{ item.title }}</strong>
+              <div class="small text-muted">{{ item.location }} &bull; {{ item.start_time.strftime('%Y-%m-%d %H:%M') }} &rarr; {{ item.end_time.strftime('%H:%M') }}</div>
+            </div>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteItem({{ trip.trip_id }}, {{ item.item_id }})"><i class="bi bi-trash"></i></button>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% else %}
+      <p class="text-muted">No itinerary items yet. Add one on the left.</p>
+      {% endfor %}
+    </div>
+
+    <div class="card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="mb-0">Linked Bookings</h5>
+        <a href="/bookings" class="btn btn-sm btn-outline-primary">Manage Bookings</a>
+      </div>
+      <table class="table table-sm align-middle">
+        <thead><tr><th>ID</th><th>Type</th><th>Title</th><th>Status</th><th>Amount</th></tr></thead>
+        <tbody>
+          {% for b in trip.bookings %}
+          <tr>
+            <td>#{{ b.booking_id }}</td>
+            <td>{{ b.booking_type }}</td>
+            <td>{{ b.title }}</td>
+            <td><span class="badge bg-info text-dark">{{ b.booking_status }}</span></td>
+            <td>${{ "%.2f"|format(b.amount) }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-muted">No bookings linked to this trip yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('addItemForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await apiFetch('/api/trips/{{ trip.trip_id }}/items', {
+      method: 'POST',
+      body: JSON.stringify({
+        item_type: document.getElementById('item_type').value,
+        title: document.getElementById('item_title').value,
+        location: document.getElementById('item_location').value,
+        start_time: document.getElementById('item_start').value,
+        end_time: document.getElementById('item_end').value,
+        estimated_cost: parseFloat(document.getElementById('item_cost').value || 0),
+      })
+    });
+    window.location.reload();
+  } catch (err) {
+    showAlert('itemAlert', err.message, 'danger');
+  }
+});
+
+async function deleteItem(tripId, itemId) {
+  await apiFetch(`/api/trips/${tripId}/items/${itemId}`, { method: 'DELETE' });
+  window.location.reload();
+}
+
+async function cancelWholeTrip(tripId) {
+  if (!confirm('Cancel this entire trip and all active bookings?')) return;
+  const res = await apiFetch(`/api/trips/${tripId}/cancel`, { method: 'POST' });
+  alert(`Trip cancelled. Total refund: $${res.total_refund.toFixed(2)}`);
+  window.location.reload();
+}
+</script>
+{% endblock %}

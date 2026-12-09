@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Profile - VoyageGuard{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card p-4">
+      <h4 class="mb-3">Traveller Profile &amp; Preferences</h4>
+      <div id="profileAlert"></div>
+      <form id="profileForm">
+        <div class="mb-2"><label class="form-label">Full Name</label><input id="full_name" class="form-control" value="{{ user.full_name }}"></div>
+        <div class="mb-2"><label class="form-label">Phone</label><input id="phone" class="form-control" value="{{ user.phone or '' }}"></div>
+        <div class="row g-2 mb-2">
+          <div class="col"><label class="form-label">Budget Min ($)</label><input type="number" id="budget_min" class="form-control" value="{{ user.budget_min }}"></div>
+          <div class="col"><label class="form-label">Budget Max ($)</label><input type="number" id="budget_max" class="form-control" value="{{ user.budget_max }}"></div>
+        </div>
+        <div class="mb-2"><label class="form-label">Travel Style</label><input id="travel_style" class="form-control" value="{{ user.travel_style }}"></div>
+        <div class="mb-2"><label class="form-label">Food Preferences</label><input id="food_preferences" class="form-control" value="{{ user.food_preferences }}"></div>
+        <div class="mb-3"><label class="form-label">Accessibility Needs</label><input id="accessibility_needs" class="form-control" value="{{ user.accessibility_needs }}"></div>
+        <button type="submit" class="btn btn-primary">Save Preferences</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card p-4">
+      <h4 class="mb-3">Trip History</h4>
+      <ul class="list-group list-group-flush">
+        {% for t in trips %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <a href="/trips/{{ t.trip_id }}" class="fw-semibold">{{ t.title }}</a>
+            <div class="small text-muted">{{ t.start_date }} to {{ t.end_date }} ({{ t.travel_duration }} days)</div>
+          </div>
+          <span class="badge bg-secondary">{{ t.status }}</span>
+        </li>
+        {% else %}
+        <li class="list-group-item text-muted">No trips yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('profileForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await apiFetch('/api/travellers/me', {
+      method: 'PUT',
+      body: JSON.stringify({
+        full_name: document.getElementById('full_name').value,
+        phone: document.getElementById('phone').value,
+        budget_min: parseFloat(document.getElementById('budget_min').value),
+        budget_max: parseFloat(document.getElementById('budget_max').value),
+        travel_style: document.getElementById('travel_style').value,
+        food_preferences: document.getElementById('food_preferences').value,
+        accessibility_needs: document.getElementById('accessibility_needs').value,
+      })
+    });
+    showAlert('profileAlert', 'Profile updated successfully.', 'success');
+  } catch (err) {
+    showAlert('profileAlert', err.message, 'danger');
+  }
+});
+</script>
+{% endblock %}

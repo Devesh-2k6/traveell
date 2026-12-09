@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Alerts &amp; Notifications - VoyageGuard{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card p-3">
+      <h4>Disruptions</h4>
+      {% for d in disruptions %}
+      <div class="border rounded p-3 mb-2 {% if not d.is_resolved %}border-danger bg-light{% endif %}">
+        <div class="d-flex justify-content-between">
+          <strong>{{ d.disruption_type }} ({{ d.severity }})</strong>
+          <span class="badge {% if d.is_resolved %}bg-success{% else %}bg-danger{% endif %}">
+            {{ 'RESOLVED' if d.is_resolved else 'ACTIVE' }}
+          </span>
+        </div>
+        <p class="small mb-2">{{ d.description }} &bull; Delay: {{ d.delay_minutes }}m</p>
+        <a href="/disruptions/{{ d.disruption_id }}" class="btn btn-sm btn-primary">View &amp; Rebook</a>
+      </div>
+      {% else %}
+      <p class="text-muted">No disruptions recorded for your trips.</p>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card p-3">
+      <h4>Notifications Log (Observer Fan-out)</h4>
+      {% for n in notifications %}
+      <div class="border-bottom py-2">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="badge bg-secondary">{{ n.channel }}</span>
+          <span class="badge {% if n.delivery_status == 'DELIVERED' %}bg-success{% else %}bg-danger{% endif %}">{{ n.delivery_status }}</span>
+        </div>
+        <div class="fw-semibold small mt-1">{{ n.subject }}</div>
+        <div class="small text-muted">{{ n.message }}</div>
+      </div>
+      {% else %}
+      <p class="text-muted">No notifications yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

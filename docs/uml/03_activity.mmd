@@ -1,0 +1,30 @@
+flowchart TD
+    subgraph P1["Activity 1: Create Itinerary and Book"]
+        A1([Start]) --> A2["Search & Select Destination"]
+        A2 --> A3["Create Trip (dates, budget)"]
+        A3 --> A4["Add ItineraryItem (Flight/Hotel/Activity/Transfer)"]
+        A4 --> A5["Run ItineraryValidator"]
+        A5 -->|Conflict| A6["Display Conflict & Reject Change"]
+        A6 --> A4
+        A5 -->|Valid| A7["Create Booking (DRAFT -> PENDING)"]
+        A7 --> A8["Call ProviderAdapter.book() & Simulate Payment"]
+        A8 -->|Success| A9["Transition to CONFIRMED & Store Snapshot"]
+        A8 -->|Failure| A10["Transition to FAILED"]
+        A9 --> A11([End])
+        A10 --> A11
+    end
+
+    subgraph P2["Activity 2: Cancellation with Refund"]
+        C1([Start]) --> C2["Request Cancel Preview"]
+        C2 --> C3["CancellationPolicy.calculate_refund()"]
+        C3 --> C4{"Before Deadline?"}
+        C4 -->|Yes| C5["100% Refund"]
+        C4 -->|No| C6{"Within 48h Grace?"}
+        C6 -->|Yes| C7["50% Refund"]
+        C6 -->|No| C8["0% Refund"]
+        C5 --> C9["Show Refund Preview & Confirm"]
+        C7 --> C9
+        C8 --> C9
+        C9 --> C10["Booking -> CANCELLED & ProviderAdapter.cancel()"]
+        C10 --> C11([End])
+    end

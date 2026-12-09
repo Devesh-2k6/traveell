@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Change Accommodation - VoyageGuard{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card p-4">
+      <h4>Accommodation Change — Booking #{{ booking.booking_id }}</h4>
+      <p class="text-muted">Current: <strong>{{ booking.hotel_name or booking.title }}</strong> ({{ booking.check_in_date }} &rarr; {{ booking.check_out_date }})</p>
+      <div id="accAlert"></div>
+      <form id="accForm">
+        <div class="mb-2"><label class="form-label">New Check-In Date</label><input type="date" id="new_check_in" class="form-control" value="{{ booking.check_in_date }}" required></div>
+        <div class="mb-2"><label class="form-label">New Check-Out Date</label><input type="date" id="new_check_out" class="form-control" value="{{ booking.check_out_date }}" required></div>
+        <div class="mb-2"><label class="form-label">New Hotel Name (optional)</label><input type="text" id="new_hotel_name" class="form-control" value="{{ booking.hotel_name or '' }}"></div>
+        <div class="mb-3"><label class="form-label">Room Type</label><input type="text" id="new_room_type" class="form-control" value="{{ booking.room_type or 'STANDARD' }}"></div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary">Apply &amp; Revalidate</button>
+          <a href="/bookings" class="btn btn-outline-secondary">Back</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('accForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await apiFetch('/api/bookings/{{ booking.booking_id }}/accommodation', {
+      method: 'PUT',
+      body: JSON.stringify({
+        new_check_in: document.getElementById('new_check_in').value,
+        new_check_out: document.getElementById('new_check_out').value,
+        new_hotel_name: document.getElementById('new_hotel_name').value || null,
+        new_room_type: document.getElementById('new_room_type').value || null,
+      })
+    });
+    showAlert('accAlert', 'Accommodation updated & itinerary revalidated.', 'success');
+    setTimeout(() => window.location.href = '/bookings', 1000);
+  } catch (err) {
+    showAlert('accAlert', err.message, 'danger');
+  }
+});
+</script>
+{% endblock %}

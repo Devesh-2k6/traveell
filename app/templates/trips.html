@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}My Trips - VoyageGuard{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card p-3">
+      <h5>Create New Trip</h5>
+      <div id="tripAlert"></div>
+      <form id="createTripForm">
+        <div class="mb-2">
+          <label class="form-label">Destination</label>
+          <select id="destination_id" class="form-select" required>
+            {% for d in destinations %}
+            <option value="{{ d.destination_id }}">{{ d.name }} ({{ d.country }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-2"><label class="form-label">Trip Title</label><input id="title" class="form-control" required placeholder="Summer in Paris"></div>
+        <div class="mb-2"><label class="form-label">Start Date</label><input type="date" id="start_date" class="form-control" required></div>
+        <div class="mb-2"><label class="form-label">End Date</label><input type="date" id="end_date" class="form-control" required></div>
+        <div class="mb-3"><label class="form-label">Budget ($)</label><input type="number" id="budget" class="form-control" value="2500" required></div>
+        <button type="submit" class="btn btn-primary w-100">Create Trip</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="card p-3">
+      <h5>My Trips</h5>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Title</th><th>Dates</th><th>Duration</th><th>Budget</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for t in trips %}
+            <tr>
+              <td><a href="/trips/{{ t.trip_id }}" class="fw-semibold">{{ t.title }}</a></td>
+              <td class="small">{{ t.start_date }} &rarr; {{ t.end_date }}</td>
+              <td>{{ t.travel_duration }} days</td>
+              <td>${{ "%.2f"|format(t.budget) }}</td>
+              <td><span class="badge bg-secondary">{{ t.status }}</span></td>
+              <td><a href="/trips/{{ t.trip_id }}" class="btn btn-sm btn-outline-primary">Manage</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-muted text-center">No trips created yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('createTripForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const trip = await apiFetch('/api/trips', {
+      method: 'POST',
+      body: JSON.stringify({
+        destination_id: parseInt(document.getElementById('destination_id').value),
+        title: document.getElementById('title').value,
+        start_date: document.getElementById('start_date').value,
+        end_date: document.getElementById('end_date').value,
+        budget: parseFloat(document.getElementById('budget').value),
+      })
+    });
+    window.location.href = `/trips/${trip.trip_id}`;
+  } catch (err) {
+    showAlert('tripAlert', err.message, 'danger');
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Admin &amp; System Analytics - VoyageGuard{% endblock %}
+{% block content %}
+<h2 class="mb-4">Admin Operations &amp; Analytics</h2>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card kpi-card p-3"><div class="small text-muted">Booking Accuracy</div><div class="fs-4 fw-bold">{{ metrics.booking_accuracy }}%</div></div></div>
+  <div class="col-md-3"><div class="card kpi-card p-3"><div class="small text-muted">Itinerary Completeness</div><div class="fs-4 fw-bold">{{ metrics.itinerary_completeness }}%</div></div></div>
+  <div class="col-md-3"><div class="card kpi-card p-3"><div class="small text-muted">Itinerary Consistency</div><div class="fs-4 fw-bold">{{ metrics.itinerary_consistency }}%</div></div></div>
+  <div class="col-md-3"><div class="card kpi-card p-3"><div class="small text-muted">Change Success Rate</div><div class="fs-4 fw-bold">{{ metrics.successful_change_processing }}%</div></div></div>
+  <div class="col-md-3"><div class="card kpi-card p-3"><div class="small text-muted">Alert Delivery Rate</div><div class="fs-4 fw-bold">{{ metrics.alert_delivery_rate }}%</div></div></div>
+  <div class="col-md-3"><div class="card kpi-card p-3"><div class="small text-muted">Avg Notification Latency</div><div class="fs-4 fw-bold">{{ metrics.notification_latency_sec }}s</div></div></div>
+  <div class="col-md-3"><div class="card kpi-card p-3"><div class="small text-muted">Avg Rebooking Turnaround</div><div class="fs-4 fw-bold">{{ metrics.rebooking_turnaround_time_sec }}s</div></div></div>
+  <div class="col-md-3"><div class="card kpi-card p-3"><div class="small text-muted">Avg Recovery Time</div><div class="fs-4 fw-bold">{{ metrics.disruption_recovery_time_sec }}s</div></div></div>
+  <div class="col-md-4"><div class="card kpi-card p-3"><div class="small text-muted">Planning Efficiency</div><div class="fs-5 fw-bold">{{ metrics.planning_efficiency_sec }}s / {{ metrics.planning_efficiency_steps }} steps</div></div></div>
+  <div class="col-md-4"><div class="card kpi-card p-3"><div class="small text-muted">Booking Volume</div><div class="fs-4 fw-bold">{{ metrics.booking_volume }}</div></div></div>
+  <div class="col-md-4"><div class="card kpi-card p-3" style="border-left-color:#198754;"><div class="small text-muted">Application Uptime</div><div class="fs-4 fw-bold text-success">{{ metrics.application_uptime_pct }}%</div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-5">
+    <div class="card p-3 mb-4">
+      <h5>Inject Disruption (Demo / Simulator)</h5>
+      <div id="injectAlert"></div>
+      <form id="injectForm">
+        <div class="mb-2">
+          <label class="form-label">Confirmed Booking</label>
+          <select id="booking_select" class="form-select" required>
+            {% for b in confirmed_bookings %}
+            <option value="{{ b.trip_id }}:{{ b.booking_id }}">Trip #{{ b.trip_id }} | Booking #{{ b.booking_id }} — {{ b.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Disruption Type</label>
+          <select id="disruption_type" class="form-select">
+            <option value="FLIGHT_DELAY">FLIGHT_DELAY</option>
+            <option value="FLIGHT_CANCELLED">FLIGHT_CANCELLED</option>
+            <option value="HOTEL_UNAVAILABLE">HOTEL_UNAVAILABLE</option>
+          </select>
+        </div>
+        <div class="mb-2"><label class="form-label">Delay Minutes</label><input type="number" id="delay_minutes" class="form-control" value="180"></div>
+        <div class="mb-3"><label class="form-label">Description</label><input id="description" class="form-control" value="3-hour weather delay at departure hub"></div>
+        <button type="submit" class="btn btn-danger w-100">Inject Disruption &amp; Notify</button>
+      </form>
+    </div>
+
+    <div class="card p-3">
+      <h5>Provider Adapter Configuration</h5>
+      <div id="provAlert"></div>
+      <form id="provForm">
+        <div class="mb-2"><label class="form-label">Airline Adapter</label><input id="airline_provider" class="form-control" value="{{ settings.AIRLINE_PROVIDER }}"></div>
+        <div class="mb-2"><label class="form-label">Hotel Adapter</label><input id="hotel_provider" class="form-control" value="{{ settings.HOTEL_PROVIDER }}"></div>
+        <div class="mb-3"><label class="form-label">Activity Adapter</label><input id="activity_provider" class="form-control" value="{{ settings.ACTIVITY_PROVIDER }}"></div>
+        <button type="submit" class="btn btn-outline-primary w-100">Update Providers</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-md-7">
+    <div class="card p-3 mb-4">
+      <h5>Booking Volume by Status</h5>
+      <canvas id="volumeChart" height="160"></canvas>
+    </div>
+    <div class="card p-3">
+      <h5>Active Disruptions</h5>
+      <ul class="list-group list-group-flush">
+        {% for d in disruptions %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div><strong>#{{ d.disruption_id }} {{ d.disruption_type }}</strong> (Trip #{{ d.trip_id }}) — {{ d.description }}</div>
+          <a href="/disruptions/{{ d.disruption_id }}" class="btn btn-sm btn-outline-primary">Inspect</a>
+        </li>
+        {% else %}
+        <li class="list-group-item text-muted">No active disruptions.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const volData = {{ volume_by_status | tojson }};
+new Chart(document.getElementById('volumeChart'), {
+  type: 'doughnut',
+  data: {
+    labels: Object.keys(volData),
+    datasets: [{ data: Object.values(volData), backgroundColor: ['#198754','#dc3545','#6c757d','#0d6efd','#ffc107','#0dcaf0'] }]
+  }
+});
+
+document.getElementById('injectForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const [trip_id, booking_id] = document.getElementById('booking_select').value.split(':').map(Number);
+  try {
+    const res = await apiFetch('/api/admin/disruptions/inject', {
+      method: 'POST',
+      body: JSON.stringify({
+        trip_id,
+        booking_id,
+        disruption_type: document.getElementById('disruption_type').value,
+        delay_minutes: parseInt(document.getElementById('delay_minutes').value),
+        description: document.getElementById('description').value,
+      })
+    });
+    showAlert('injectAlert', `Disruption #${res.disruption_id} injected and observers notified.`, 'success');
+    setTimeout(() => window.location.reload(), 1000);
+  } catch (err) {
+    showAlert('injectAlert', err.message, 'danger');
+  }
+});
+
+document.getElementById('provForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await apiFetch('/api/admin/providers', {
+      method: 'PUT',
+      body: JSON.stringify({
+        airline_provider: document.getElementById('airline_provider').value,
+        hotel_provider: document.getElementById('hotel_provider').value,
+        activity_provider: document.getElementById('activity_provider').value,
+      })
+    });
+    showAlert('provAlert', 'Provider configuration updated.', 'success');
+  } catch (err) {
+    showAlert('provAlert', err.message, 'danger');
+  }
+});
+</script>
+{% endblock %}

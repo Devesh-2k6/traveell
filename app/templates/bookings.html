@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Bookings - VoyageGuard{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card p-3">
+      <h5>Create Reservation</h5>
+      <div id="bookingAlert"></div>
+      <form id="createBookingForm">
+        <div class="mb-2">
+          <label class="form-label">Trip</label>
+          <select id="trip_id" class="form-select" required>
+            {% for t in trips %}
+            <option value="{{ t.trip_id }}">{{ t.title }} ({{ t.start_date }} to {{ t.end_date }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Booking Type</label>
+          <select id="booking_type" class="form-select">
+            <option value="FLIGHT">Flight</option>
+            <option value="HOTEL">Hotel</option>
+            <option value="ACTIVITY">Activity</option>
+          </select>
+        </div>
+        <div class="mb-2"><label class="form-label">Title</label><input id="title" class="form-control" required placeholder="Flight AF102 JFK -> CDG"></div>
+        <div class="mb-2"><label class="form-label">Location</label><input id="location" class="form-control" required placeholder="Paris"></div>
+        <div class="mb-2"><label class="form-label">Start Time</label><input type="datetime-local" id="start_time" class="form-control" required></div>
+        <div class="mb-2"><label class="form-label">End Time</label><input type="datetime-local" id="end_time" class="form-control" required></div>
+        <div class="mb-3"><label class="form-label">Amount ($)</label><input type="number" id="amount" class="form-control" value="450" required></div>
+        <button type="submit" class="btn btn-primary w-100">Book &amp; Pay (Simulated)</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <div class="card p-3">
+      <h5>My Bookings</h5>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>ID</th><th>Type</th><th>Title</th><th>Status</th><th>Cancel Deadline</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for b in bookings %}
+            <tr>
+              <td>#{{ b.booking_id }}</td>
+              <td><span class="badge bg-light text-dark border">{{ b.booking_type }}</span></td>
+              <td>
+                <div class="fw-semibold">{{ b.title }}</div>
+                <div class="small text-muted">{{ b.provider_name }} &bull; {{ b.provider_reference }} &bull; ${{ "%.2f"|format(b.amount) }}</div>
+              </td>
+              <td>
+                <span class="badge {% if b.booking_status == 'CONFIRMED' %}bg-success{% elif b.booking_status == 'DISRUPTED' %}bg-danger{% elif b.booking_status == 'CANCELLED' %}bg-secondary{% else %}bg-info text-dark{% endif %}">
+                  {{ b.booking_status }}
+                </span>
+              </td>
+              <td class="small">{{ b.cancellation_deadline.strftime('%Y-%m-%d %H:%M') }}</td>
+              <td class="d-flex gap-1 flex-wrap">
+                <a href="/api/bookings/{{ b.booking_id }}/confirmation" class="btn btn-outline-secondary btn-sm">Receipt</a>
+                {% if b.booking_type == 'HOTEL' and b.booking_status == 'CONFIRMED' %}
+                <a href="/bookings/{{ b.booking_id }}/accommodation" class="btn btn-outline-primary btn-sm">Change Hotel</a>
+                {% endif %}
+                {% if b.booking_status in ['CONFIRMED', 'DISRUPTED'] %}
+                <a href="/bookings/{{ b.booking_id }}/cancel" class="btn btn-outline-danger btn-sm">Cancel</a>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-muted text-center">No bookings yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('createBookingForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await apiFetch('/api/bookings', {
+      method: 'POST',
+      body: JSON.stringify({
+        trip_id: parseInt(document.getElementById('trip_id').value),
+        booking_type: document.getElementById('booking_type').value,
+        title: document.getElementById('title').value,
+        location: document.getElementById('location').value,
+        start_time: document.getElementById('start_time').value,
+        end_time: document.getElementById('end_time').value,
+        amount: parseFloat(document.getElementById('amount').value),
+      })
+    });
+    window.location.reload();
+  } catch (err) {
+    showAlert('bookingAlert', err.message, 'danger');
+  }
+});
+</script>
+{% endblock %}

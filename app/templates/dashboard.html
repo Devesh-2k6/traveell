@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - VoyageGuard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2>Welcome back, {{ user.full_name }}</h2>
+  <a href="/trips" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>New Trip</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card kpi-card p-3">
+      <div class="text-muted small">Upcoming Trips</div>
+      <div class="fs-2 fw-bold">{{ upcoming_trips|length }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card kpi-card p-3" style="border-left-color: #dc3545;">
+      <div class="text-muted small">Active Disruption Alerts</div>
+      <div class="fs-2 fw-bold text-danger">{{ active_alerts|length }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card kpi-card p-3" style="border-left-color: #ffc107;">
+      <div class="text-muted small">Upcoming Cancellation Deadlines (7d)</div>
+      <div class="fs-2 fw-bold text-warning">{{ upcoming_deadlines|length }}</div>
+    </div>
+  </div>
+</div>
+
+{% if active_alerts %}
+<div class="alert alert-danger">
+  <strong><i class="bi bi-exclamation-triangle-fill me-1"></i>Active Disruptions:</strong>
+  <ul class="mb-0 mt-1">
+    {% for d in active_alerts %}
+    <li>{{ d.description }} — <a href="/disruptions/{{ d.disruption_id }}" class="alert-link">Open Rebooking Workflow</a></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-md-7">
+    <div class="card p-3">
+      <h5 class="mb-3">Upcoming Trips &amp; Budget Progress</h5>
+      {% for item in upcoming_trips %}
+      <div class="border rounded p-3 mb-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <a href="/trips/{{ item.trip.trip_id }}" class="fw-bold fs-5">{{ item.trip.title }}</a>
+            <div class="small text-muted">{{ item.trip.start_date }} to {{ item.trip.end_date }} ({{ item.trip.travel_duration }} days)</div>
+          </div>
+          <span class="badge bg-primary">{{ item.days_to_departure }} days to departure</span>
+        </div>
+        <div class="mt-2">
+          <div class="d-flex justify-content-between small">
+            <span>Budget Spent: ${{ "%.2f"|format(item.spent) }} / ${{ "%.2f"|format(item.trip.budget) }}</span>
+            <span>{{ item.budget_pct }}%</span>
+          </div>
+          <div class="progress" style="height: 8px;">
+            <div class="progress-bar {% if item.budget_pct > 90 %}bg-danger{% else %}bg-success{% endif %}" style="width: {{ item.budget_pct }}%"></div>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <p class="text-muted">No upcoming trips. <a href="/destinations">Browse destinations</a> to start planning.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-md-5">
+    <div class="card p-3 mb-3">
+      <h5>Upcoming Cancellation Deadlines</h5>
+      <ul class="list-group list-group-flush">
+        {% for b in upcoming_deadlines %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fw-semibold">{{ b.title }}</div>
+            <div class="small text-muted">Deadline: {{ b.cancellation_deadline.strftime('%Y-%m-%d %H:%M') }}</div>
+          </div>
+          <a href="/bookings/{{ b.booking_id }}/cancel" class="btn btn-outline-danger btn-sm">Cancel</a>
+        </li>
+        {% else %}
+        <li class="list-group-item text-muted">No deadlines in the next 7 days.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

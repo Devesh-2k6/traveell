@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Login - VoyageGuard{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5">
+    <div class="card p-4">
+      <h3 class="mb-3">Sign In</h3>
+      <div id="loginAlert"></div>
+      <form id="loginForm">
+        <div class="mb-3">
+          <label class="form-label">Email</label>
+          <input type="email" id="email" class="form-control" required placeholder="alice@example.com">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          <input type="password" id="password" class="form-control" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Login</button>
+      </form>
+      <hr>
+      <div class="small text-muted">
+        <strong>Demo Accounts:</strong><br>
+        Traveller: <code>alice@example.com</code> / <code>password123</code><br>
+        Admin: <code>admin@voyageguard.com</code> / <code>admin123</code>
+      </div>
+      <div class="mt-3 text-center">
+        <a href="/register">Create a new traveller account</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const res = await apiFetch('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: document.getElementById('email').value,
+        password: document.getElementById('password').value,
+      })
+    });
+    window.location.href = res.traveller.role === 'ADMIN' ? '/admin' : '/dashboard';
+  } catch (err) {
+    showAlert('loginAlert', err.message, 'danger');
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,18 @@
+flowchart LR
+    API["Flight API / Feed"]
+    DM["DisruptionMonitor"]
+    IS["ItineraryValidator"]
+    NS["NotificationService"]
+    TR["Traveller"]
+    RS["RebookingService"]
+    PA["ProviderAdapter"]
+
+    API -->|"1: push_delay_event(180m)"| DM
+    DM -->|"2: mark_bookings_disrupted()"| DM
+    DM -->|"3: notify_inconsistent()"| IS
+    DM -->|"4: notify_observers()"| NS
+    NS -->|"5: send_alerts(IN_APP, EMAIL, SMS)"| TR
+    TR -->|"6: request_rebooking(strategy)"| RS
+    RS -->|"7: search_alternatives()"| PA
+    TR -->|"8: accept_option(option_id)"| RS
+    RS -->|"9: book(option) & revalidate()"| PA

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Disruption #{{ disruption.disruption_id }} - Rebooking{% endblock %}
+{% block content %}
+<div class="card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-start">
+    <div>
+      <h3>Disruption #{{ disruption.disruption_id }}: {{ disruption.disruption_type }}</h3>
+      <p class="text-muted mb-1">{{ disruption.description }} &bull; Delay: {{ disruption.delay_minutes }} mins &bull; Source: {{ disruption.source }}</p>
+      {% if booking %}
+      <p class="mb-0">Affected Primary Booking: <strong>#{{ booking.booking_id }} — {{ booking.title }}</strong> (Status: <span class="badge bg-danger">{{ booking.booking_status }}</span>)</p>
+      {% endif %}
+    </div>
+    <span class="badge {% if disruption.is_resolved %}bg-success{% else %}bg-danger{% endif %} fs-6">
+      {{ 'RESOLVED' if disruption.is_resolved else 'ACTION REQUIRED' }}
+    </span>
+  </div>
+</div>
+
+{% if not disruption.is_resolved %}
+<div class="card p-4 mb-4">
+  <h5>Step 1: Choose Rebooking Strategy &amp; Fetch Alternatives</h5>
+  <div id="rebookAlert"></div>
+  <div class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label">Ranking Strategy (Strategy Pattern)</label>
+      <select id="strategy" class="form-select">
+        <option value="CHEAPEST">CheapestStrategy (Lowest Price)</option>
+        <option value="FASTEST">FastestStrategy (Shortest Duration)</option>
+        <option value="CLOSEST_TIME">ClosestToOriginalTimeStrategy (Minimal Time Shift)</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <button id="fetchOptionsBtn" class="btn btn-primary w-100">Find Alternatives</button>
+    </div>
+  </div>
+  <div id="optionsContainer" class="mt-4"></div>
+</div>
+{% else %}
+<div class="alert alert-success">
+  This disruption has been resolved!
+  {% if rebooking %}
+  Rebooking #{{ rebooking.rebooking_id }} ({{ rebooking.rebooking_status }}) created replacement Booking #{{ rebooking.new_booking_id }}.
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+const btn = document.getElementById('fetchOptionsBtn');
+if (btn) {
+  btn.addEventListener('click', async () => {
+    try {
+      const res = await apiFetch('/api/rebooking/options', {
+        method: 'POST',
+        body: JSON.stringify({
+          disruption_id: {{ disruption.disruption_id }},
+          strategy: document.getElementById('strategy').value
+        })
+      });
+      const container = document.getElementById('optionsContainer');
+      container.innerHTML = `<h6>Ranked Options (${res.strategy_used} &bull; Status: ${res.rebooking_status})</h6>` +
+        res.options.map((opt, idx) => `
+          <div class="border rounded p-3 mb-2 d-flex justify-content-between align-items-center bg-light">
+            <div>
+              <span class="badge bg-dark me-2">#${idx + 1}</span>
+              <strong>${opt.title}</strong> (${opt.provider_name})
+              <div class="small text-muted">${opt.start_time} &rarr; ${opt.end_time} &bull; Duration: ${opt.duration_minutes}m &bull; Time Shift: ${opt.time_diff_minutes}m</div>
+            </div>
+            <div class="text-end">
+              <div class="fs-5 fw-bold text-primary">$${opt.price.toFixed(2)}</div>
+              <button class="btn btn-success btn-sm" onclick="acceptOption(${res.rebooking_id}, '${opt.option_id}')">Accept &amp; Rebook</button>
+            </div>
+          </div>
+        `).join('');
+    } catch (err) {
+      showAlert('rebookAlert', err.message, 'danger');
+    }
+  });
+}
+
+async function acceptOption(rebookingId, optionId) {
+  try {
+    const res = await apiFetch(`/api/rebooking/${rebookingId}/accept`, {
+      method: 'POST',
+      body: JSON.stringify({ option_id: optionId })
+    });
+    showAlert('rebookAlert', `Rebooking CONFIRMED! New Booking #${res.new_booking.booking_id} created.`, 'success');
+    setTimeout(() => window.location.reload(), 1200);
+  } catch (err) {
+    showAlert('rebookAlert', err.message, 'danger');
+  }
+}
+</script>
+{% endblock %}

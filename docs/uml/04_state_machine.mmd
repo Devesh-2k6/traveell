@@ -1,0 +1,34 @@
+stateDiagram-v2
+    [*] --> DRAFT
+    DRAFT --> PENDING : submit
+    PENDING --> CONFIRMED : provider_ok
+    PENDING --> FAILED : provider_error
+    CONFIRMED --> MODIFIED : edit_booking
+    MODIFIED --> CONFIRMED : reconfirmed
+    CONFIRMED --> CANCELLED : cancel
+    CONFIRMED --> DISRUPTED : disruption_detected
+    DISRUPTED --> REBOOKED : rebooking_confirmed
+    DISRUPTED --> CANCELLED : cancel
+    CONFIRMED --> COMPLETED : travel_date_passed
+    COMPLETED --> [*]
+    CANCELLED --> [*]
+    REBOOKED --> [*]
+    FAILED --> [*]
+
+    state TripLifecycle {
+        [*] --> PLANNED
+        PLANNED --> ACTIVE : departure_reached
+        PLANNED --> CANCELLED_TRIP : cancel_trip
+        ACTIVE --> COMPLETED_TRIP : end_date_passed
+        ACTIVE --> CANCELLED_TRIP : cancel_trip
+    }
+
+    state RebookingLifecycle {
+        [*] --> REQUESTED
+        REQUESTED --> OPTIONS_OFFERED : alternatives_ranked
+        OPTIONS_OFFERED --> ACCEPTED : option_selected
+        ACCEPTED --> CONFIRMED_RB : new_booking_created
+        REQUESTED --> FAILED_RB : error
+        OPTIONS_OFFERED --> FAILED_RB : error
+        ACCEPTED --> FAILED_RB : provider_error
+    }

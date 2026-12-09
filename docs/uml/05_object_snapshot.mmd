@@ -1,0 +1,9 @@
+flowchart TB
+    T001["t001 : Traveller\n------------------\ntraveller_id = 1\nfull_name = 'Alice Johnson'\ntravel_style = 'CULTURAL'\nrole = 'TRAVELLER'"]
+    TRIP101["trip101 : Trip\n------------------\ntrip_id = 101\ntitle = 'Paris Cultural Escape'\nstart_date = 2026-12-21\nend_date = 2026-12-24\ntravel_duration = 4 days\nbudget = 3200.00\nstatus = 'PLANNED'"]
+    B501["b501 : FlightBooking\n------------------\nbooking_id = 501\nflight_number = 'AF102'\norigin = 'JFK', dest = 'CDG'\namount = 650.00\nbooking_status = 'CONFIRMED'"]
+    B502["b502 : HotelBooking\n------------------\nbooking_id = 502\nhotel_name = 'Hotel Le Marais'\ncheck_in = 2026-12-21\ncheck_out = 2026-12-24\namount = 900.00\nbooking_status = 'CONFIRMED'"]
+
+    T001 -->|owns| TRIP101
+    TRIP101 -->|includes| B501
+    TRIP101 -->|includes| B502

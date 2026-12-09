@@ -1,0 +1,32 @@
+flowchart TB
+    subgraph WebUI["Presentation Layer (Jinja2 + Bootstrap 5 + Chart.js)"]
+        UI["Web Pages & REST Clients"]
+    end
+
+    subgraph AppCore["Application & Service Components"]
+        C1["Profile & Auth Component"]
+        C2["Destination Catalog Component"]
+        C3["Itinerary & Validator Component"]
+        C4["Booking & Cancellation Component"]
+        C5["Disruption Engine Component"]
+        C6["Rebooking & Strategy Component"]
+        C7["Notification Observer Component"]
+        C8["Analytics & Expense Component"]
+    end
+
+    subgraph Integration["External Integration"]
+        PA["Provider Adapters (Airline / Hotel / Activity)"]
+    end
+
+    subgraph Data["Persistence Layer"]
+        REPO["Repositories (SQLAlchemy 2.x)"]
+        DB[("SQLite / PostgreSQL")]
+    end
+
+    UI --> C1 & C2 & C3 & C4 & C5 & C6 & C8
+    C5 --> C7
+    C5 --> C3
+    C4 --> PA
+    C6 --> PA
+    C1 & C2 & C3 & C4 & C5 & C6 & C7 & C8 --> REPO
+    REPO --> DB

@@ -1,0 +1,40 @@
+flowchart LR
+    T(["Traveller"])
+    A(["Admin"])
+    P(["External Provider APIs"])
+    S(["APScheduler"])
+
+    subgraph System["Personalized Travel Itinerary & Disruption Management System"]
+        UC1["Manage Profile & Preferences"]
+        UC2["Search Destinations & Attractions"]
+        UC3["Create Trip & Day-by-Day Itinerary"]
+        UC4["Validate Itinerary Consistency"]
+        UC5["Book Flight / Hotel / Activity"]
+        UC6["Cancel Booking / Trip with Refund Preview"]
+        UC7["View Dashboard & Expense Reports"]
+        UC8["Receive Disruption Alerts"]
+        UC9["Select Strategy & Accept Rebooking"]
+        UC10["Change Accommodation Dates"]
+        UC11["Inject Disruption Manually"]
+        UC12["View System Metrics & Configure Providers"]
+        UC13["Poll Disruption Feed & Heartbeat"]
+    end
+
+    T --> UC1
+    T --> UC2
+    T --> UC3
+    UC3 -.->|include| UC4
+    T --> UC5
+    UC5 -.->|include| UC4
+    T --> UC6
+    T --> UC7
+    T --> UC8
+    T --> UC9
+    T --> UC10
+
+    A --> UC11
+    A --> UC12
+    S --> UC13
+    UC5 --> P
+    UC9 --> P
+    UC13 --> P

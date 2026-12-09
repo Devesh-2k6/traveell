@@ -1,0 +1,19 @@
+flowchart TB
+    Client["Browser / Mobile Client\n(HTTPS / HTML5 + Fetch API)"]
+    subgraph CloudHost["Cloud Host / Docker Compose"]
+        subgraph AppContainer["App Server Container (Python 3.11 + Uvicorn + FastAPI)"]
+            FastAPI["FastAPI REST + Jinja2"]
+            Scheduler["APScheduler\n(30s Poll + Heartbeat)"]
+            Monitor["Monitoring /health & Logs"]
+        end
+        DB[("SQL Database\n(PostgreSQL 16 / SQLite)")]
+    end
+    NotifGW["Notification Gateway\n(Email / SMS Stubs)"]
+    ExtAPI["External Provider APIs\n(SkyLink GDS, StayConnect, LocalPass)"]
+
+    Client -->|HTTPS :8000| FastAPI
+    FastAPI --> DB
+    Scheduler --> DB
+    FastAPI --> NotifGW
+    FastAPI --> ExtAPI
+    Scheduler --> ExtAPI
